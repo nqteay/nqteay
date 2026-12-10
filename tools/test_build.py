@@ -82,11 +82,71 @@ class Board(unittest.TestCase):
         self.assertNotIn("<animate", self.svg)  # no SMIL animation either
 
     def test_no_external_resources(self):
-        self.assertNotIn("<script", self.svg)
-        self.assertNotIn("@import", self.svg)
-        self.assertNotIn("@font-face", self.svg)
-        without_namespaces = re.sub(r'xmlns(:\w+)?="[^"]*"', "", self.svg)
-        self.assertNotIn("http", without_namespaces)
+        assert_self_contained(self, self.svg)
+
+
+def assert_self_contained(case: unittest.TestCase, svg: str) -> None:
+    """GitHub shows README images with <img>: no scripts, and nothing loaded from elsewhere."""
+    case.assertNotIn("<script", svg)
+    case.assertNotIn("@import", svg)
+    case.assertNotIn("@font-face", svg)
+    without_namespaces = re.sub(r'xmlns(:\w+)?="[^"]*"', "", svg)
+    case.assertNotIn("http", without_namespaces)
+
+
+class Card(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.svg = build.card_svg()
+        cls.root = ET.fromstring(cls.svg)
+        cls.words = ["".join(t.itertext()) for t in cls.root.iter(SVG + "text")]
+
+    def test_card_is_valid_svg(self):
+        self.assertEqual(self.root.tag, SVG + "svg")
+        self.assertTrue(self.root.get("viewBox").startswith("0 0 1200 "))
+        assert_self_contained(self, self.svg)
+
+    def test_card_does_not_move(self):
+        self.assertNotIn("@keyframes", self.svg)
+        self.assertNotIn("animation", self.svg)
+        self.assertNotIn("<animate", self.svg)
+
+    def test_card_lists_projects(self):
+        self.assertEqual([p[:4] for p in build.PROJECTS], [
+            ("RPNL", "reaching-panels", "v0.2.0", True),
+            ("COPY", "tradovate-copier", "v0.6.1", False),
+            ("CHKL", "setup-checklist", "pine v6", False),
+        ])
+        rows = self.root.findall(".//*[@class='row']")
+        self.assertEqual(len(rows), len(build.PROJECTS))
+        for row, (symbol, name, last, public, about) in zip(rows, build.PROJECTS):
+            self.assertEqual(["".join(t.itertext()) for t in row.iter(SVG + "text")], [symbol, name, last, about])
+            status = row.find(SVG + "circle")
+            if public:
+                self.assertEqual(status.get("fill"), build.GREEN)
+            else:
+                self.assertEqual((status.get("fill"), status.get("stroke")), ("none", build.FAINT))
+
+    def test_card_has_whoami(self):
+        for line in ("whoami", "nateay", "trades NQ futures · builds his own trading tools with Claude Code", "watchlist"):
+            self.assertIn(line, " ".join(self.words))
+
+    def test_card_has_handles(self):
+        handles = self.root.find(".//*[@id='handles']")
+        drawn = [use.get("href")[1:] for use in handles.iter(SVG + "use")]
+        self.assertEqual(drawn, [build.gid(ch) for ch in "@NATEAY · @NQTEAY" if "1" in build.GLYPHS[ch]])
+        for glyph in set(drawn):  # square pixels, like the panels' watermark
+            self.assertEqual(self.root.find(".//*[@id='%s']" % glyph).tag, SVG + "path")
+
+    def test_card_columns_use_fixed_x(self):
+        head = self.root.find(".//*[@class='head']")
+        head_x = [t.get("x") for t in head.iter(SVG + "text")]
+        self.assertEqual(len(set(head_x)), len(head_x))  # one x per column
+        for row in self.root.findall(".//*[@class='row']"):
+            self.assertEqual([t.get("x") for t in row.iter(SVG + "text")], head_x)
+        for words in self.words:
+            self.assertNotIn("  ", words)  # no runs of spaces used as padding
+        self.assertNotIn("xml:space", self.svg)
 
 
 if __name__ == "__main__":

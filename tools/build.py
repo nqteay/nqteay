@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 from typing import Dict, List, Tuple, Union
+from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -273,9 +274,95 @@ def board_svg() -> str:
     ])
 
 
+# ---------------------------------------------------------------------------------------------------------
+# The card: a terminal window. `$ whoami`, then `$ watchlist` with Nate's projects as tickers.
+
+CARD_W = 1200
+MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace"
+BIO = "trades NQ futures · builds his own trading tools with Claude Code"
+HANDLES = "@NATEAY · @NQTEAY"  # the same pair as the panels watermark
+
+# (symbol, repository, LAST = its version, public?, what it is). Only public ones may ever be linked.
+PROJECTS: List[Tuple[str, str, str, bool, str]] = [
+    ("RPNL", "reaching-panels", "v0.2.0", True, "live pixel panels for Claude Code"),
+    ("COPY", "tradovate-copier", "v0.6.1", False, "trade copier for Tradovate"),
+    ("CHKL", "setup-checklist", "pine v6", False, "scores setups on TradingView"),
+]
+COLUMNS = (48, 152, 432, 612)  # SYM, NAME, LAST, ABOUT: fixed x, whatever monospace font the visitor has
+STATUS_X = 588
+
+
+def text_el(x: float, y: float, content: str, size: int = 24, fill: str = INK, extra: str = "") -> str:
+    """One line of monospace text. `content` is inserted as is: escape it first if it isn't markup."""
+    return '<text x="%s" y="%s" font-size="%d" fill="%s"%s>%s</text>' % (fmt(x), fmt(y), size, fill, extra, content)
+
+
+def prompt(x: float, y: float, command: str) -> str:
+    return text_el(x, y, '<tspan fill="%s">$</tspan> %s' % (GREEN, escape(command)))
+
+
+def status_dot(cx: float, cy: float, public: bool, r: float = 7) -> str:
+    if public:
+        return '<circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (fmt(cx), fmt(cy), fmt(r), GREEN)
+    return '<circle cx="%s" cy="%s" r="%s" fill="none" stroke="%s" stroke-width="2"/>' % (fmt(cx), fmt(cy), fmt(r - 1), FAINT)
+
+
+def card_svg() -> str:
+    W = CARD_W
+    left, right = 48, W - 48
+    y_whoami, y_watch, y_head = 112, 264, 312
+    row_ys = [368 + 44 * i for i in range(len(PROJECTS))]
+    y_prompt = row_ys[-1] + 72
+    H = y_prompt + 48
+
+    head = "".join(text_el(x, y_head, word, 16, FAINT, ' letter-spacing="2"')
+                   for x, word in zip(COLUMNS, ("SYM", "NAME", "LAST", "ABOUT")))
+    rows = []
+    for y, (symbol, name, last, public, about) in zip(row_ys, PROJECTS):
+        cells = zip(COLUMNS, (symbol, name, last, about), (INK, INK, INK if last.startswith("v") else DIM, DIM))
+        rows.append('<g class="row">%s%s</g>' % (
+            "".join(text_el(x, y, escape(word), 24, colour) for x, word, colour in cells),
+            status_dot(STATUS_X, y - 8, public)))
+
+    pitch = 3
+    handles_x = right - text_cols(HANDLES) * pitch
+    label = ("$ whoami: nateay, %s. $ watchlist: %s." % (BIO, "; ".join(
+        "%s %s %s (%s), %s" % (s, n, l, "public" if p else "private", a) for s, n, l, p, a in PROJECTS))
+        + " " + HANDLES)
+    return "".join([
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img" aria-label="%s">'
+        % (W, H, W, H, escape(label, {'"': "&quot;"})),
+        "<title>%s</title>" % escape(label),
+        "<defs>%s</defs>" % glyph_defs(HANDLES, "square"),
+        '<rect x="0.5" y="0.5" width="%d" height="%d" rx="16" fill="%s" stroke="%s"/>' % (W - 1, H - 1, VOID, EDGE_DIM),
+        '<g font-family="%s">' % MONO,
+        # window bar
+        "".join('<circle cx="%d" cy="28" r="6.5" fill="%s"/>' % (x, EDGE) for x in (32, 54, 76)),
+        text_el(W / 2, 35, "nateay — zsh", 18, FAINT, ' text-anchor="middle"'),
+        '<line x1="1" y1="56" x2="%d" y2="56" stroke="%s"/>' % (W - 1, EDGE_DIM),
+        # $ whoami
+        prompt(left, y_whoami, "whoami"),
+        text_el(left, y_whoami + 40, "nateay"),
+        text_el(left, y_whoami + 80, escape(BIO), 24, DIM),
+        # $ watchlist, with the legend on the right
+        prompt(left, y_watch, "watchlist"),
+        status_dot(902, y_watch - 7, True, 6), text_el(918, y_watch, "public", 18, FAINT),
+        status_dot(1022, y_watch - 7, False, 6), text_el(1038, y_watch, "private", 18, FAINT),
+        '<g class="head">%s</g>' % head,
+        '<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s"/>' % (left, y_head + 16, right, y_head + 16, EDGE_DIM),
+        "".join(rows),
+        # a resting prompt (the cursor never blinks) and the handles in the panels' pixel font
+        prompt(left, y_prompt, ""),
+        '<rect x="78" y="%d" width="14" height="26" fill="%s"/>' % (y_prompt - 21, DIM),
+        "</g>",
+        '<g id="handles">%s</g>' % led_text(HANDLES, handles_x, y_prompt - 19, pitch, DIM),
+        "</svg>",
+    ])
+
+
 def main() -> None:
     os.makedirs(os.path.join(ROOT, "assets"), exist_ok=True)
-    for filename, draw in (("board.svg", board_svg),):
+    for filename, draw in (("board.svg", board_svg), ("card.svg", card_svg)):
         with open(os.path.join(ROOT, "assets", filename), "w", encoding="utf-8", newline="\n") as f:
             f.write(draw() + "\n")
 
