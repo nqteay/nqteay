@@ -87,7 +87,7 @@ class Board(unittest.TestCase):
 
     def test_board_label_lists_the_tape(self):
         self.assertEqual(build.tape_words(),
-                         "NQ ▲ · PINE V6 · ES ▼ · GIT PUSH · $ANT ▲ · CLAUDE CODE · MNQ ▲ · TRADINGVIEW · MES ▼")
+                         "NQ ▲ · PINE V6 · ES ▼ · GIT PUSH · $ANT ▲ · CLAUDE CODE · QQQ ▲ · TRADINGVIEW · SPY ▼")
         self.assertIn(build.tape_words(), self.root.get("aria-label"))
 
 

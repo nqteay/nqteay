@@ -200,9 +200,9 @@ for _item in (
     [("GIT PUSH", DIM)],
     [("$ANT ", INK), ("▲", GREEN)],
     [("CLAUDE CODE", DIM)],
-    [("MNQ ", INK), ("▲", GREEN)],
+    [("QQQ ", INK), ("▲", GREEN)],
     [("TRADINGVIEW", DIM)],
-    [("MES ", INK), ("▼", RED)],
+    [("SPY ", INK), ("▼", RED)],
 ):
     TAPE_RUNS += _item + [_SEP]
 TAPE_TEXT, TAPE_FILLS = runs_text(TAPE_RUNS)
