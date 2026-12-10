@@ -178,6 +178,14 @@ class PublicRepo(unittest.TestCase):
         for src in sources:
             self.assertTrue(os.path.isfile(os.path.join(build.ROOT, src)), src)
 
+    def test_readme_images_sit_in_paragraphs(self):
+        # GitHub treats a line that is only <img ...> as a raw HTML block (no <p>, so no 16px gap under it), but
+        # wraps an <a><img></a> line in a <p>. Explicit <p> tags make both behave the same, as in the preview.
+        image_lines = [line for line in self.readme.splitlines() if "<img" in line]
+        self.assertEqual(len(image_lines), 2)
+        for line in image_lines:
+            self.assertTrue(line.startswith("<p>") and line.endswith("</p>"), line[:40])
+
     def test_readme_links_are_public(self):
         links = re.findall(r'href="([^"]+)"', self.readme) + re.findall(r"\]\(([^)\s]+)\)", self.readme)
         self.assertTrue(links)
