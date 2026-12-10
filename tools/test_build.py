@@ -85,6 +85,11 @@ class Board(unittest.TestCase):
     def test_no_external_resources(self):
         assert_self_contained(self, self.svg)
 
+    def test_board_label_lists_the_tape(self):
+        self.assertEqual(build.tape_words(),
+                         "NQ ▲ · PINE V6 · ES ▼ · GIT PUSH · $ANT ▲ · CLAUDE CODE · MNQ ▲ · TRADINGVIEW · MES ▼")
+        self.assertIn(build.tape_words(), self.root.get("aria-label"))
+
 
 def assert_self_contained(case: unittest.TestCase, svg: str) -> None:
     """GitHub shows README images with <img>: no scripts, and nothing loaded from elsewhere."""
@@ -129,8 +134,11 @@ class Card(unittest.TestCase):
                 self.assertEqual((status.get("fill"), status.get("stroke")), ("none", build.FAINT))
 
     def test_card_has_whoami(self):
-        for line in ("whoami", "nateay", "trades NQ futures · builds his own trading tools with Claude Code", "watchlist"):
-            self.assertIn(line, " ".join(self.words))
+        # Nate's title, in his words (2026-12-10). He is not to be described as an "NQ futures trader".
+        for line in ("whoami", "nateay", "Technical Multi-Asset Analyst, Options & Futures Trader. Since 2021.",
+                     "builds his own trading tools with Claude Code", "watchlist"):
+            self.assertIn(line, self.words if line != "whoami" and line != "watchlist" else " ".join(self.words))
+        self.assertNotIn("NQ futures", " ".join(self.words))
 
     def test_card_has_handles(self):
         handles = self.root.find(".//*[@id='handles']")
@@ -185,6 +193,17 @@ class PublicRepo(unittest.TestCase):
         self.assertEqual(len(image_lines), 2)
         for line in image_lines:
             self.assertTrue(line.startswith("<p>") and line.endswith("</p>"), line[:40])
+
+    def test_readme_alt_text_matches_the_pictures(self):
+        # The alt text is what screen readers (and anyone whose images don't load) get instead of the pictures.
+        board_alt, card_alt = re.findall(r'alt="([^"]*)"', self.readme)
+        self.assertIn(build.tape_words(), board_alt)
+        for words in (build.TITLE, build.BIO):
+            self.assertIn(words.lower(), card_alt.lower())
+        for _, name, last, _, _ in build.PROJECTS:
+            self.assertIn(name, card_alt)
+            self.assertIn(last.lower(), card_alt.lower())
+        self.assertNotIn("NQ futures", card_alt)
 
     def test_readme_links_are_public(self):
         links = re.findall(r'href="([^"]+)"', self.readme) + re.findall(r"\]\(([^)\s]+)\)", self.readme)

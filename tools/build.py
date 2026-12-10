@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the pictures in Nate's GitHub profile README.
 
-    python3 tools/build.py        writes assets/board.svg (and assets/card.svg)
+    python3 tools/build.py        writes assets/board.svg and assets/card.svg
     python3 -m unittest discover -s tools -v
 
 Everything is drawn with the 5x7 pixel font and the colors of Nate's reaching-panels mod
@@ -208,6 +208,11 @@ for _item in (
 TAPE_TEXT, TAPE_FILLS = runs_text(TAPE_RUNS)
 
 
+def tape_words() -> str:
+    """The tape as plain words for labels and alt text: "NQ ▲ · PINE V6 · …", with no trailing separator."""
+    return " ".join(TAPE_TEXT.split()).rstrip(" ·")
+
+
 def board_svg() -> str:
     W, H = BOARD_W, BOARD_H
 
@@ -233,11 +238,11 @@ def board_svg() -> str:
     tape_uses = led_text(TAPE_TEXT, tx, ty + t, t, TAPE_FILLS)
 
     lit = NAME_TEXT + NAME_MARK + TAPE_TEXT
-    label = "$NATEAY ▲ on a black LED ticker board, over a tape: NQ ▲ · PINE V6 · ES ▼ · GIT PUSH · $ANT ▲ · CLAUDE CODE"
+    label = "$NATEAY ▲ on a black LED ticker board, over a tape: " + tape_words()
     return "".join([
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img" aria-label="%s">'
-        % (W, H, W, H, label),
-        "<title>%s</title>" % label,
+        % (W, H, W, H, escape(label, {'"': "&quot;"})),
+        "<title>%s</title>" % escape(label),
         "<style>",
         ".crawl{animation:crawl %ss steps(%d) infinite}" % (fmt(seconds), loop_cols),
         "@keyframes crawl{to{transform:translateX(-%spx)}}" % fmt(period),
@@ -279,7 +284,8 @@ def board_svg() -> str:
 
 CARD_W = 1200
 MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace"
-BIO = "trades NQ futures · builds his own trading tools with Claude Code"
+TITLE = "Technical Multi-Asset Analyst, Options & Futures Trader. Since 2021."  # Nate's title, his words (2026-12-10)
+BIO = "builds his own trading tools with Claude Code"
 HANDLES = "@NATEAY · @NQTEAY"  # the same pair as the panels watermark
 
 # (symbol, repository, LAST = its version, public?, what it is). Only public ones may ever be linked.
@@ -310,8 +316,11 @@ def status_dot(cx: float, cy: float, public: bool, r: float = 7) -> str:
 def card_svg() -> str:
     W = CARD_W
     left, right = 48, W - 48
-    y_whoami, y_watch, y_head = 112, 264, 312
-    row_ys = [368 + 44 * i for i in range(len(PROJECTS))]
+    whoami = [("nateay", INK), (TITLE, INK), (BIO, DIM)]  # what `$ whoami` prints, one line each
+    y_whoami = 112
+    y_watch = y_whoami + 40 * len(whoami) + 72
+    y_head = y_watch + 48
+    row_ys = [y_head + 56 + 44 * i for i in range(len(PROJECTS))]
     y_prompt = row_ys[-1] + 72
     H = y_prompt + 48
 
@@ -326,7 +335,7 @@ def card_svg() -> str:
 
     pitch = 3
     handles_x = right - text_cols(HANDLES) * pitch
-    label = ("$ whoami: nateay, %s. $ watchlist: %s." % (BIO, "; ".join(
+    label = ("$ whoami: nateay. %s %s. $ watchlist: %s." % (TITLE, BIO[0].upper() + BIO[1:], "; ".join(
         "%s %s %s (%s), %s" % (s, n, l, "public" if p else "private", a) for s, n, l, p, a in PROJECTS))
         + " " + HANDLES)
     return "".join([
@@ -342,8 +351,7 @@ def card_svg() -> str:
         '<line x1="1" y1="56" x2="%d" y2="56" stroke="%s"/>' % (W - 1, EDGE_DIM),
         # $ whoami
         prompt(left, y_whoami, "whoami"),
-        text_el(left, y_whoami + 40, "nateay"),
-        text_el(left, y_whoami + 80, escape(BIO), 24, DIM),
+        "".join(text_el(left, y_whoami + 40 * (i + 1), escape(line), 24, colour) for i, (line, colour) in enumerate(whoami)),
         # $ watchlist, with the legend on the right
         prompt(left, y_watch, "watchlist"),
         status_dot(902, y_watch - 7, True, 6), text_el(918, y_watch, "public", 18, FAINT),
