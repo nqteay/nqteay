@@ -1,1 +1,8 @@
+<!-- Both pictures are drawn by tools/build.py (python3 tools/build.py). Don't edit the SVGs by hand. -->
+<div align="center">
 
+<img src="assets/board.svg" width="100%" alt="$NATEAY ▲ in lit dots on a black LED ticker board. A tape crawls under it: NQ ▲ · PINE V6 · ES ▼ · GIT PUSH · $ANT ▲ · CLAUDE CODE · MNQ ▲ · TRADINGVIEW · MES ▼">
+
+<a href="https://github.com/Nateay0?tab=repositories"><img src="assets/card.svg" width="100%" alt="A terminal. $ whoami: nateay — trades NQ futures · builds his own trading tools with Claude Code. $ watchlist: RPNL reaching-panels v0.2.0, public, live pixel panels for Claude Code · COPY tradovate-copier v0.6.1, private, trade copier for Tradovate · CHKL setup-checklist, Pine v6, private, scores setups on TradingView. @NATEAY · @NQTEAY"></a>
+
+</div>

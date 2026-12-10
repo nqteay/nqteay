@@ -1,3 +1,5 @@
 # Local working notes (design + plan). This repository is public, so they stay on this Mac.
 docs/
+# Words that must never appear in this public repository (the tests read it). Listing them here would publish them.
+.private-words
 .DS_Store

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -147,6 +148,65 @@ class Card(unittest.TestCase):
         for words in self.words:
             self.assertNotIn("  ", words)  # no runs of spaces used as padding
         self.assertNotIn("xml:space", self.svg)
+
+
+# This repository is Nate's PUBLIC profile. Only these links may appear in the README.
+ALLOWED_LINKS = {"https://github.com/Nateay0?tab=repositories", "https://github.com/Nateay0/reaching-panels"}
+PRIVATE_REPO_LINK = r"github\.com/Nateay0/(tradovate-copier|setup-checklist|my-mods)"
+
+
+def public_files():
+    """(path, text) for every file a commit would publish: tracked, plus untracked ones that aren't ignored."""
+    listing = subprocess.run(["git", "-C", build.ROOT, "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+                             capture_output=True, text=True, check=True).stdout
+    for path in filter(None, listing.split("\0")):
+        full = os.path.join(build.ROOT, path)
+        if os.path.isfile(full):
+            with open(full, encoding="utf-8", errors="replace") as f:
+                yield path, f.read()
+
+
+class PublicRepo(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(build.ROOT, "README.md"), encoding="utf-8") as f:
+            cls.readme = f.read()
+
+    def test_readme_images_exist(self):
+        sources = re.findall(r'src="([^"]+)"', self.readme)
+        self.assertEqual(sources, ["assets/board.svg", "assets/card.svg"])
+        for src in sources:
+            self.assertTrue(os.path.isfile(os.path.join(build.ROOT, src)), src)
+
+    def test_readme_links_are_public(self):
+        links = re.findall(r'href="([^"]+)"', self.readme) + re.findall(r"\]\(([^)\s]+)\)", self.readme)
+        self.assertTrue(links)
+        for link in links:
+            self.assertIn(link, ALLOWED_LINKS)
+
+    def test_public_files_have_no_private_details(self):
+        for path, text in public_files():
+            for email in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", text):
+                self.assertTrue(email.endswith("@users.noreply.github.com"), "%s has an email address" % path)
+            self.assertIsNone(re.search(PRIVATE_REPO_LINK, text), "%s links a private repository" % path)
+
+    def test_public_files_avoid_private_words(self):
+        # The words themselves live in .private-words, which is gitignored: listing them here would publish them.
+        words_file = os.path.join(build.ROOT, ".private-words")
+        if not os.path.isfile(words_file):
+            self.skipTest("no local .private-words list on this machine")
+        with open(words_file, encoding="utf-8") as f:
+            words = [w.strip().lower() for w in f if w.strip() and not w.startswith("#")]
+        self.assertTrue(words)
+        for path, text in public_files():
+            lowered = text.lower()
+            for number, word in enumerate(words, 1):
+                self.assertFalse(word in lowered, "%s contains private word #%d" % (path, number))
+
+    def test_assets_match_generator(self):
+        for name, draw in (("board.svg", build.board_svg), ("card.svg", build.card_svg)):
+            with open(os.path.join(build.ROOT, "assets", name), encoding="utf-8") as f:
+                self.assertEqual(f.read(), draw() + "\n", "assets/%s is stale: run python3 tools/build.py" % name)
 
 
 if __name__ == "__main__":
