@@ -291,8 +291,11 @@ HANDLES = "@NATEAY · @NQTEAY"  # the same pair as the panels watermark
 # (symbol, repository, LAST = its version, public?, what it is). Only public ones may ever be linked.
 PROJECTS: List[Tuple[str, str, str, bool, str]] = [
     ("RPNL", "reaching-panels", "v0.2.0", True, "live pixel panels for Claude Code"),
+    ("NQTY", "nqteay", "—", True, "this page: the $NATEAY board"),
     ("COPY", "tradovate-copier", "v0.6.1", False, "trade copier for Tradovate"),
     ("CHKL", "setup-checklist", "pine v6", False, "scores setups on TradingView"),
+    ("NTAB", "nateay-tab", "v11.11.0", False, "NATEAY, my AltTab window switcher"),
+    ("MODS", "my-mods", "—", False, "my Claude Code mods and tools"),
 ]
 COLUMNS = (48, 152, 432, 612)  # SYM, NAME, LAST, ABOUT: fixed x, whatever monospace font the visitor has
 STATUS_X = 588

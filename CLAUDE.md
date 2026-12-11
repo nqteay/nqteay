@@ -1,6 +1,6 @@
-# Nate's GitHub profile (`Nateay0/Nateay0`)
+# Nate's GitHub profile (`nqteay/nqteay`)
 
-This repository is Nate's **public** GitHub profile. Its `README.md` is what shows on github.com/Nateay0.
+This repository is Nate's **public** GitHub profile. Its `README.md` is what shows on github.com/nqteay. (The account and this repository were renamed from Nateay0 to nqteay in December 2026: GitHub only shows a profile README from a repository named after the account.)
 Anyone can read everything committed here, so keep private details out: no broker or account details, no
 email addresses, no links to private repositories. The tests check this (see below).
 

@@ -118,10 +118,14 @@ class Card(unittest.TestCase):
         self.assertNotIn("<animate", self.svg)
 
     def test_card_lists_projects(self):
+        # Every project Nate has (2026-12-11: "update readme with all my project names"), public ones first.
         self.assertEqual([p[:4] for p in build.PROJECTS], [
             ("RPNL", "reaching-panels", "v0.2.0", True),
+            ("NQTY", "nqteay", "—", True),
             ("COPY", "tradovate-copier", "v0.6.1", False),
             ("CHKL", "setup-checklist", "pine v6", False),
+            ("NTAB", "nateay-tab", "v11.11.0", False),
+            ("MODS", "my-mods", "—", False),
         ])
         rows = self.root.findall(".//*[@class='row']")
         self.assertEqual(len(rows), len(build.PROJECTS))
@@ -147,6 +151,15 @@ class Card(unittest.TestCase):
         for glyph in set(drawn):  # square pixels, like the panels' watermark
             self.assertEqual(self.root.find(".//*[@id='%s']" % glyph).tag, SVG + "path")
 
+    def test_card_columns_fit(self):
+        # Most monospace fonts run up to ~0.62em per character: 24px text needs ~15px a character.
+        # SYM, NAME and LAST end before the next column (and the status dot); ABOUT ends before the card's margin.
+        for symbol, name, last, _, about in build.PROJECTS:
+            self.assertLessEqual(len(symbol), 4, symbol)
+            self.assertLessEqual(len(name), 17, name)
+            self.assertLessEqual(len(last), 8, last)
+            self.assertLessEqual(len(about), 35, about)
+
     def test_card_columns_use_fixed_x(self):
         head = self.root.find(".//*[@class='head']")
         head_x = [t.get("x") for t in head.iter(SVG + "text")]
@@ -159,8 +172,9 @@ class Card(unittest.TestCase):
 
 
 # This repository is Nate's PUBLIC profile. Only these links may appear in the README.
-ALLOWED_LINKS = {"https://github.com/Nateay0?tab=repositories", "https://github.com/Nateay0/reaching-panels"}
-PRIVATE_REPO_LINK = r"github\.com/Nateay0/(tradovate-copier|setup-checklist|my-mods)"
+# The account was renamed from Nateay0 to nqteay on 2026-12-10: links to the old profile page no longer work.
+ALLOWED_LINKS = {"https://github.com/nqteay?tab=repositories", "https://github.com/nqteay/reaching-panels"}
+PRIVATE_REPO_LINK = r"github\.com/(?:Nateay0|nqteay)/(tradovate-copier|setup-checklist|my-mods|nateay-tab)"
 
 
 def public_files():
@@ -202,7 +216,8 @@ class PublicRepo(unittest.TestCase):
             self.assertIn(words.lower(), card_alt.lower())
         for _, name, last, _, _ in build.PROJECTS:
             self.assertIn(name, card_alt)
-            self.assertIn(last.lower(), card_alt.lower())
+            if last != "—":  # "—" just means the project has no version
+                self.assertIn(last.lower(), card_alt.lower())
         self.assertNotIn("NQ futures", card_alt)
 
     def test_readme_links_are_public(self):
