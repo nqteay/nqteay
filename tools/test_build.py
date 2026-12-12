@@ -124,7 +124,7 @@ class Card(unittest.TestCase):
             ("NQTY", "nqteay", "—", True),
             ("COPY", "tradovate-copier", "v0.6.1", False),
             ("CHKL", "setup-checklist", "pine v6", False),
-            ("NTAB", "nateay-tab", "v11.11.0", False),
+            ("NTAB", "tab", "v11.11.0", False),
             ("MODS", "my-mods", "—", False),
         ])
         rows = self.root.findall(".//*[@class='row']")
@@ -174,7 +174,7 @@ class Card(unittest.TestCase):
 # This repository is Nate's PUBLIC profile. Only these links may appear in the README.
 # The account was renamed from Nateay0 to nqteay on 2026-12-10: links to the old profile page no longer work.
 ALLOWED_LINKS = {"https://github.com/nqteay?tab=repositories", "https://github.com/nqteay/reaching-panels"}
-PRIVATE_REPO_LINK = r"github\.com/(?:Nateay0|nqteay)/(tradovate-copier|setup-checklist|my-mods|nateay-tab)"
+PRIVATE_REPO_LINK = r"github\.com/(?:Nateay0|nqteay)/(tradovate-copier|setup-checklist|my-mods|nateay-tab|tab\b)"
 
 
 def public_files():
