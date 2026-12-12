@@ -294,7 +294,7 @@ PROJECTS: List[Tuple[str, str, str, bool, str]] = [
     ("NQTY", "nqteay", "—", True, "this page: the $NATEAY board"),
     ("COPY", "tradovate-copier", "v0.6.1", False, "trade copier for Tradovate"),
     ("CHKL", "setup-checklist", "pine v6", False, "scores setups on TradingView"),
-    ("NTAB", "tab", "v11.11.0", False, "Tab, my AltTab window switcher"),
+    ("NTAB", "tab", "v11.11.0", True, "Tab, my AltTab window switcher"),
     ("MODS", "my-mods", "—", False, "my Claude Code mods and tools"),
 ]
 COLUMNS = (48, 152, 432, 612)  # SYM, NAME, LAST, ABOUT: fixed x, whatever monospace font the visitor has
